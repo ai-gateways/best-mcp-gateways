@@ -2,7 +2,7 @@
 
 An MCP gateway is a single entry point between MCP clients, such as coding agents and IDEs, and the Model Context Protocol servers that give them tools and data. It authenticates each caller, limits which tools that caller can reach, handles upstream credentials, and records tool calls. Products using the label range from local developer tools to organization-wide control planes.
 
-This list selects 14 MCP gateways that meet the criteria below. Each entry gives the license and deployment model, what the gateway does well, a real limitation, and who it suits. The full catalog is [Awesome AI Gateways](https://github.com/ai-gateways/awesome-ai-gateways#mcp-gateways), and the [MCP gateway guide](https://github.com/ai-gateways/mcp-gateway#what-is-an-mcp-gateway) explains how the technology works.
+This list selects 15 MCP gateways that meet the criteria below. Each entry gives the license and deployment model, what the gateway does well, a real limitation, and who it suits. The full catalog is [Awesome AI Gateways](https://github.com/ai-gateways/awesome-ai-gateways#mcp-gateways), and the [MCP gateway guide](https://github.com/ai-gateways/mcp-gateway#what-is-an-mcp-gateway) explains how the technology works.
 
 ## Contents
 
@@ -24,6 +24,7 @@ This list selects 14 MCP gateways that meet the criteria below. Each entry gives
 - [Best managed MCP gateways](#best-managed-mcp-gateways)
   - [Amazon Bedrock AgentCore Gateway](#amazon-bedrock-agentcore-gateway)
   - [Cloudflare MCP server portals](#cloudflare-mcp-server-portals)
+  - [Mintive](#mintive)
 - [How to choose an MCP gateway](#how-to-choose-an-mcp-gateway)
 - [What this list leaves out](#what-this-list-leaves-out)
 - [Related guides](#related-guides)
@@ -41,7 +42,7 @@ A platform is on this list only when its own repository or documentation shows t
 
 ## MCP gateway comparison
 
-The table compares the 14 gateways on license, deployment, caller authentication, access scope, upstream credentials, and other traffic they govern. A dash means the sources reviewed for this list do not document that traffic type, not that the feature is absent. Each entry below links the source for its row.
+The table compares the 15 gateways on license, deployment, caller authentication, access scope, upstream credentials, and other traffic they govern. A dash means the sources reviewed for this list do not document that traffic type, not that the feature is absent. Each entry below links the source for its row.
 
 | Gateway | License | Deployment | Caller authentication | Access scope | Upstream credentials | Also governs |
 |---|---|---|---|---|---|---|
@@ -59,6 +60,7 @@ The table compares the 14 gateways on license, deployment, caller authentication
 | [MCP Gateway and Registry](https://github.com/agentic-community/mcp-gateway-registry#whats-in-the-box) | Apache 2.0 | Docker Compose, EKS, or ECS | OAuth against an identity provider | Scopes, per-tool on virtual servers | Per-user egress auth | A2A discovery |
 | [Amazon Bedrock AgentCore Gateway](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html#gateway-benefits-using) | Proprietary | AWS service | Inbound authentication | Cedar policies | OAuth flows, credential storage | LLM, A2A |
 | [Cloudflare MCP server portals](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/#key-features) | Proprietary | Managed | Cloudflare Access | Curated tools per portal, Access policies | Per-user OAuth to each server | - |
+| [Mintive](https://www.mintive.com/docs/vmcp-concepts#how-it-works) | Proprietary | Managed in the US or EU; VPC or self-hosted | OAuth 2.0, SSO through SAML or OIDC | Virtual MCP per role or directory group, down to tool parameters | Per-user OAuth or shared service credentials | LLM |
 
 Details reflect each project's repository or documentation in November 2026; confirm current capabilities before choosing.
 
@@ -176,7 +178,7 @@ Twelve open-source MCP gateways meet the criteria. They differ in scope: some go
 
 ## Best managed MCP gateways
 
-Two managed services meet the criteria. They remove the work of running a gateway, but they tie MCP access to one vendor's cloud or network.
+Three managed services meet the criteria. They remove the work of running a gateway. Amazon Bedrock AgentCore Gateway and Cloudflare MCP server portals tie MCP access to their own cloud or network, while Mintive is a standalone service.
 
 ### Amazon Bedrock AgentCore Gateway
 
@@ -196,19 +198,28 @@ Two managed services meet the criteria. They remove the work of running a gatewa
 - **Limitation:** [Known limitations](https://developers.cloudflare.com/cloudflare-one/access-controls/ai-controls/mcp-portals/#known-limitations) include support for remote HTTP servers only, a 60-second timeout on upstream tool calls, and a maximum of 120 servers per portal.
 - **Suits:** Organizations already using Cloudflare Access that want MCP behind existing sign-in.
 
+### Mintive
+
+[Mintive](https://www.mintive.com/docs/vmcp-concepts#how-it-works), formerly MintMCP, is a managed MCP and LLM gateway that serves approved MCP servers through Virtual MCP endpoints, each signed in through the customer's identity provider and scoped to a role.
+
+- **License and deployment:** Proprietary. Managed in the US or the EU, with [VPC or self-hosted deployment](https://www.mintive.com/pricing#:~:text=Cloud%2C%20VPC%20or%20self-hosted%20deployment) also offered.
+- **Does well:** [Per-user or shared upstream credentials](https://www.mintive.com/docs/authentication-models#connector-authentication), with OAuth tokens stored and refreshed by the gateway, [one Virtual MCP per role](https://www.mintive.com/docs/rbac#the-pattern) mapped to directory groups, and [human approval bound to a call's exact arguments](https://www.mintive.com/docs/tool-approval#what-happens-on-a-gated-call). Access records are [signed when written and stored append-only](https://www.mintive.com/docs/security/audit-observability#tamper-evident-history), and logs [export to Splunk HEC, Microsoft Sentinel, or OTLP](https://www.mintive.com/docs/siem-export#what-gets-exported).
+- **Limitation:** [Private Networks](https://www.mintive.com/docs/private-networks#:~:text=Private%20Networks%20are%20available%20on%20Enterprise%20plans), which reach internal servers through an outbound-only agent, are an Enterprise plan feature, as is [sign-in through the customer's identity provider](https://www.mintive.com/docs/authentication-models#:~:text=Enterprise%20customers%20can%20delegate%20authentication).
+- **Suits:** Organizations rolling out [Claude, ChatGPT, or Microsoft 365 Copilot](https://www.mintive.com/docs/clients-overview#how-clients-authenticate) to employees that want MCP and model access governed by directory group without running a gateway.
+
 ## How to choose an MCP gateway
 
 Choose an MCP gateway by how many people share it, whose identity upstream tools should see, and whether model calls need the same controls. Start from the situation closest to yours, then test with your own servers and clients.
 
 | Situation | Candidates |
 |---|---|
-| Upstream tools must act as the requesting user | Bifrost, ContextForge, Archestra, MCPHub, Obot, MCP Gateway and Registry, Amazon Bedrock AgentCore Gateway, Cloudflare MCP server portals |
+| Upstream tools must act as the requesting user | Bifrost, ContextForge, Archestra, MCPHub, Obot, MCP Gateway and Registry, Amazon Bedrock AgentCore Gateway, Cloudflare MCP server portals, Mintive |
 | One set of keys for MCP and model traffic | Bifrost, LiteLLM, agentgateway, Archestra, Obot |
 | Container isolation for every server | ToolHive, Docker MCP Gateway |
 | Large tool sets where token cost matters | Bifrost, ToolHive, Obot |
 | Local development or a small team | Docker MCP Gateway, MCPJungle, MCPHub |
 | Extending a gateway you already run | Kong AI Gateway |
-| No gateway infrastructure to operate | Amazon Bedrock AgentCore Gateway, Cloudflare MCP server portals |
+| No gateway infrastructure to operate | Amazon Bedrock AgentCore Gateway, Cloudflare MCP server portals, Mintive |
 
 Run the candidates against real clients and at least one OAuth-protected server, and confirm how tool lists change for callers with different permissions. The [MCP gateway evaluation checklist](https://github.com/ai-gateways/mcp-gateway#how-to-evaluate-an-mcp-gateway) lists what else to check.
 
